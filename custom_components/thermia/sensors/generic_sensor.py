@@ -23,7 +23,7 @@ class ThermiaGenericSensor(
         mdi_icon: str,
         entity_category: str,
         device_class: str | None,
-        state_class: str,
+        state_class: str | None,
         value_prop: str,
         unit_of_measurement: str | None,
         enabled_default: bool = True,
@@ -94,7 +94,10 @@ class ThermiaGenericSensor(
     @property
     def native_value(self):
         """Return value of the sensor."""
-        return getattr(self.coordinator.data.heat_pumps[self.idx], self._value_prop)
+        value = getattr(self.coordinator.data.heat_pumps[self.idx], self._value_prop)
+        if isinstance(value, list):
+            return ", ".join(str(item) for item in value) or None
+        return value
 
     @property
     def native_unit_of_measurement(self):
