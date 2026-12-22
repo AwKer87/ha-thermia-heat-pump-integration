@@ -389,6 +389,42 @@ async def async_setup_entry(
                 )
             )
 
+        # Additional diagnostic values are registered but disabled by default.
+        # Users can enable only the entities they want in Home Assistant.
+        if heat_pump.cooling_operational_time is not None:
+            hass_thermia_sensors.append(
+                ThermiaGenericSensor(
+                    coordinator,
+                    idx,
+                    "is_online",
+                    "Cooling Operational Time",
+                    MDI_TIMER_COG_OUTLINE_ICON,
+                    EntityCategory.DIAGNOSTIC,
+                    None,
+                    "total_increasing",
+                    "cooling_operational_time",
+                    UnitOfTime.HOURS,
+                    enabled_default=False,
+                )
+            )
+
+        if heat_pump.room_factor is not None:
+            hass_thermia_sensors.append(
+                ThermiaGenericSensor(
+                    coordinator,
+                    idx,
+                    "is_online",
+                    "Room Factor",
+                    "mdi:home-thermometer",
+                    EntityCategory.DIAGNOSTIC,
+                    None,
+                    "measurement",
+                    "room_factor",
+                    None,
+                    enabled_default=False,
+                )
+            )
+
     hass_thermia_active_alarms_sensors = [
         ThermiaActiveAlarmsSensor(coordinator, idx)
         for idx, _ in enumerate(coordinator.data.heat_pumps)
