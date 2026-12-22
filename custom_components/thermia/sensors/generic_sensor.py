@@ -12,7 +12,7 @@ from ..coordinator import ThermiaDataUpdateCoordinator
 class ThermiaGenericSensor(
     CoordinatorEntity[ThermiaDataUpdateCoordinator], SensorEntity
 ):
-    """Representation of an Thermia generic sensor."""
+    """Representation of a Thermia generic sensor."""
 
     def __init__(
         self,
@@ -26,10 +26,10 @@ class ThermiaGenericSensor(
         state_class: str,
         value_prop: str,
         unit_of_measurement: str | None,
+        enabled_default: bool = True,
     ):
         super().__init__(coordinator)
         self.idx: int = idx
-
         self._is_online_prop: str = is_online_prop
         self._sensor_name: str = sensor_name
         self._mdi_icon: str = mdi_icon
@@ -38,6 +38,7 @@ class ThermiaGenericSensor(
         self._state_class: str = state_class
         self._value_prop: str = value_prop
         self._unit_of_measurement: str | None = unit_of_measurement
+        self._enabled_default = enabled_default
 
     @property
     def available(self):
@@ -74,6 +75,11 @@ class ThermiaGenericSensor(
     def entity_category(self):
         """Return the category of the sensor."""
         return self._entity_category
+
+    @property
+    def entity_registry_enabled_default(self) -> bool:
+        """Keep optional diagnostic sensors disabled until enabled by the user."""
+        return self._enabled_default
 
     @property
     def device_class(self):
