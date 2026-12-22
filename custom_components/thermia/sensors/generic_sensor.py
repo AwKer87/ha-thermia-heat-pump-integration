@@ -12,7 +12,7 @@ from ..coordinator import ThermiaDataUpdateCoordinator
 class ThermiaGenericSensor(
     CoordinatorEntity[ThermiaDataUpdateCoordinator], SensorEntity
 ):
-    """Representation of an Thermia generic sensor."""
+    """Representation of a Thermia generic sensor."""
 
     def __init__(
         self,
@@ -23,13 +23,13 @@ class ThermiaGenericSensor(
         mdi_icon: str,
         entity_category: str,
         device_class: str | None,
-        state_class: str,
+        state_class: str | None,
         value_prop: str,
         unit_of_measurement: str | None,
+        enabled_default: bool = True,
     ):
         super().__init__(coordinator)
         self.idx: int = idx
-
         self._is_online_prop: str = is_online_prop
         self._sensor_name: str = sensor_name
         self._mdi_icon: str = mdi_icon
@@ -38,6 +38,7 @@ class ThermiaGenericSensor(
         self._state_class: str = state_class
         self._value_prop: str = value_prop
         self._unit_of_measurement: str | None = unit_of_measurement
+        self._enabled_default = enabled_default
 
     @property
     def available(self):
@@ -76,6 +77,11 @@ class ThermiaGenericSensor(
         return self._entity_category
 
     @property
+    def entity_registry_enabled_default(self) -> bool:
+        """Keep optional diagnostic sensors disabled until enabled by the user."""
+        return self._enabled_default
+
+    @property
     def device_class(self):
         """Return the device class of the sensor."""
         return self._device_class
@@ -88,7 +94,10 @@ class ThermiaGenericSensor(
     @property
     def native_value(self):
         """Return value of the sensor."""
-        return getattr(self.coordinator.data.heat_pumps[self.idx], self._value_prop)
+        value = getattr(self.coordinator.data.heat_pumps[self.idx], self._value_prop)
+        if isinstance(value, list):
+            return ", ".join(str(item) for item in value) or None
+        return value
 
     @property
     def native_unit_of_measurement(self):

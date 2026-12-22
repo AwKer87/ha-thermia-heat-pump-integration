@@ -389,6 +389,42 @@ async def async_setup_entry(
                 )
             )
 
+        # Optional diagnostic sensors are disabled by default. Users can
+        # enable only the entities they want in Home Assistant.
+        if heat_pump.running_operational_statuses:
+            hass_thermia_sensors.append(
+                ThermiaGenericSensor(
+                    coordinator,
+                    idx,
+                    "is_online",
+                    "Running Operational Statuses",
+                    "mdi:state-machine",
+                    EntityCategory.DIAGNOSTIC,
+                    None,
+                    None,
+                    "running_operational_statuses",
+                    None,
+                    enabled_default=False,
+                )
+            )
+
+        if heat_pump.running_power_statuses:
+            hass_thermia_sensors.append(
+                ThermiaGenericSensor(
+                    coordinator,
+                    idx,
+                    "is_online",
+                    "Running Power Statuses",
+                    "mdi:flash",
+                    EntityCategory.DIAGNOSTIC,
+                    None,
+                    None,
+                    "running_power_statuses",
+                    None,
+                    enabled_default=False,
+                )
+            )
+
     hass_thermia_active_alarms_sensors = [
         ThermiaActiveAlarmsSensor(coordinator, idx)
         for idx, _ in enumerate(coordinator.data.heat_pumps)
