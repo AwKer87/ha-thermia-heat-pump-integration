@@ -93,6 +93,29 @@ class ThermiaServicesSetup:
                     "ThermiaOnlineAPI heat_pump.debug() did not return text data"
                 )
 
+            # Add the status properties separately from the library's debug
+            # output. getattr keeps this compatible with API versions/models
+            # that do not expose every property.
+            status_properties = (
+                "running_operational_statuses",
+                "available_operational_statuses",
+                "running_power_statuses",
+                "available_power_statuses",
+            )
+            status_lines = [
+                "",
+                "",
+                "ThermiaOnlineAPI status property diagnostics",
+                f"Heat pump model: {getattr(heat_pump, 'model', 'unknown')}",
+                f"Heat pump model ID: {getattr(heat_pump, 'model_id', 'unknown')}",
+            ]
+            for property_name in status_properties:
+                try:
+                    property_value = getattr(heat_pump, property_name, "<not exposed>")
+                except Exception as err:
+                    property_value = f"<read error: {type(err).__name__}: {err}>"
+                status_lines.append(f"{property_name}: {property_value!r}")
+            debug_data += "\n".join(status_lines) + "\n"
             debug_path = self.hass.config.path(DEFAULT_DEBUG_FILENAME)
 
             def write_debug_file() -> None:
