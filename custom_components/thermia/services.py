@@ -263,13 +263,13 @@ class ThermiaServicesSetup:
                     read_public_api_properties
                 )
                 debug_data += (
-                    "\\nThermiaOnlineAPI public read-only property diagnostics:\\n"
+                    "\nThermiaOnlineAPI public read-only property diagnostics:\n"
                 )
-                debug_data += "\\n".join(property_lines) + "\\n"
+                debug_data += "\n".join(property_lines) + "\n"
             except Exception as err:
                 debug_data += (
-                    "\\nThermiaOnlineAPI public property diagnostics: "
-                    f"<read error: {type(err).__name__}: {err}>\\n"
+                    "\nThermiaOnlineAPI public property diagnostics: "
+                    f"<read error: {type(err).__name__}: {err}>\n"
                 )
 
             debug_path = self.hass.config.path(DEFAULT_DEBUG_FILENAME)
