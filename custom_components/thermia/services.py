@@ -116,6 +116,25 @@ class ThermiaServicesSetup:
                     property_value = f"<read error: {type(err).__name__}: {err}>"
                 status_lines.append(f"{property_name}: {property_value!r}")
             debug_data += "\n".join(status_lines) + "\n"
+
+            # The Thermia API exposes a separate historical-data register
+            # catalog. Include its names in the debug report so supported
+            # history channels (including possible energy data) can be
+            # identified without dumping historical values or credentials.
+            try:
+                historical_registers = await self.hass.async_add_executor_job(
+                    lambda: getattr(heat_pump, "historical_data_registers", [])
+                )
+                debug_data += "\nHistorical data registers:\n"
+                debug_data += "\n".join(
+                    f"- {register}" for register in historical_registers
+                )
+                debug_data += "\n"
+            except Exception as err:
+                debug_data += (
+                    "\nHistorical data registers: "
+                    f"<read error: {type(err).__name__}: {err}>\n"
+                )
             debug_path = self.hass.config.path(DEFAULT_DEBUG_FILENAME)
 
             def write_debug_file() -> None:
