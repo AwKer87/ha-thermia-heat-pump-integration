@@ -40,8 +40,10 @@ async def async_setup_entry(
 
     for idx, heat_pump in enumerate(coordinator.data.heat_pumps):
         for register_name, label in HEATING_CURVE_REGISTERS.items():
-            register_data = heat_pump.get_register_data_by_register_group_and_name(
-                REGISTER_GROUP, register_name
+            register_data = await hass.async_add_executor_job(
+                heat_pump.get_register_data_by_register_group_and_name,
+                REGISTER_GROUP,
+                register_name,
             )
             if register_data is None or register_data.get("isReadOnly", True):
                 continue
@@ -104,14 +106,9 @@ class ThermiaHeatingCurveNumber(
     @property
     def native_value(self) -> float | None:
         """Return the current register value."""
-        data = self.coordinator.data.heat_pumps[
-            self.idx
-        ].get_register_data_by_register_group_and_name(
-            REGISTER_GROUP, self.register_name
-        )
-        if data is None or data.get("value") is None:
-            return None
-        return float(data["value"])
+        # The API lookup performs synchronous network I/O. Keep the entity
+        # value cached so Home Assistant never calls it from the event loop.
+        return self._attr_native_value
 
     async def async_set_native_value(self, value: float) -> None:
         """Write a new register value to the heat pump."""
@@ -121,4 +118,6 @@ class ThermiaHeatingCurveNumber(
                 REGISTER_GROUP, self.register_name, int(value)
             )
         )
+        self._attr_native_value = float(value)
+        self.async_write_ha_state()
         await self.coordinator.async_request_refresh()
