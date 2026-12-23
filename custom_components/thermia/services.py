@@ -17,6 +17,56 @@ from .coordinator import ThermiaDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+# Read-only properties exposed by ThermiaOnlineAPI. Keep this list explicit:
+# it avoids invoking arbitrary methods or private implementation details.
+PUBLIC_API_DIAGNOSTIC_PROPERTIES = (
+    "is_online",
+    "last_online",
+    "model",
+    "model_id",
+    "has_indoor_temp_sensor",
+    "indoor_temperature",
+    "is_outdoor_temp_sensor_functioning",
+    "outdoor_temperature",
+    "is_hot_water_active",
+    "hot_water_temperature",
+    "heat_temperature",
+    "heat_min_temperature_value",
+    "heat_max_temperature_value",
+    "heat_temperature_step",
+    "supply_line_temperature",
+    "desired_supply_line_temperature",
+    "buffer_tank_temperature",
+    "return_line_temperature",
+    "brine_out_temperature",
+    "pool_temperature",
+    "brine_in_temperature",
+    "cooling_tank_temperature",
+    "cooling_supply_line_temperature",
+    "running_operational_statuses",
+    "available_operational_statuses",
+    "available_operational_statuses_map",
+    "running_power_statuses",
+    "available_power_statuses",
+    "available_power_statuses_map",
+    "operational_status_integral",
+    "operational_status_pid",
+    "compressor_operational_time",
+    "heating_operational_time",
+    "hot_water_operational_time",
+    "auxiliary_heater_1_operational_time",
+    "auxiliary_heater_2_operational_time",
+    "auxiliary_heater_3_operational_time",
+    "operation_mode",
+    "available_operation_modes",
+    "available_operation_mode_map",
+    "is_operation_mode_read_only",
+    "hot_water_switch_state",
+    "hot_water_boost_switch_state",
+    "active_alarm_count",
+    "active_alarms",
+)
+
 
 class ThermiaServicesSetup:
     """Set up Thermia services."""
@@ -191,6 +241,37 @@ class ThermiaServicesSetup:
                     "\nHistorical data registers: "
                     f"<read error: {type(err).__name__}: {err}>\n"
                 )
+            # Capture the complete public, read-only property surface of the
+            # installed ThermiaOnlineAPI version. This supplements debug(), which
+            # focuses on raw register groups, with derived/API-level values such as
+            # return, brine and cooling temperatures and status diagnostics.
+            def read_public_api_properties():
+                values = []
+                for property_name in PUBLIC_API_DIAGNOSTIC_PROPERTIES:
+                    try:
+                        value = getattr(heat_pump, property_name)
+                        values.append(f"- {property_name}: {value!r}")
+                    except Exception as err:
+                        values.append(
+                            f"- {property_name}: "
+                            f"<read error: {type(err).__name__}: {err}>"
+                        )
+                return values
+
+            try:
+                property_lines = await self.hass.async_add_executor_job(
+                    read_public_api_properties
+                )
+                debug_data += (
+                    "\nThermiaOnlineAPI public read-only property diagnostics:\n"
+                )
+                debug_data += "\n".join(property_lines) + "\n"
+            except Exception as err:
+                debug_data += (
+                    "\nThermiaOnlineAPI public property diagnostics: "
+                    f"<read error: {type(err).__name__}: {err}>\n"
+                )
+
             debug_path = self.hass.config.path(DEFAULT_DEBUG_FILENAME)
 
             def write_debug_file() -> None:
