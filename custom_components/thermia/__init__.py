@@ -14,6 +14,7 @@ from ThermiaOnlineAPI import Thermia
 from .const import CONF_PASSWORD, CONF_USERNAME, DEBUG_ACTION_NAME, DOMAIN
 from .coordinator import ThermiaDataUpdateCoordinator
 from .services import ThermiaServicesSetup
+from .historical_coordinator import ThermiaHistoricalCoordinator
 
 PLATFORMS: list[str] = ["binary_sensor", "number", "sensor", "switch", "water_heater"]
 
@@ -42,6 +43,14 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
 
     if not coordinator.last_update_success:
         raise ConfigEntryNotReady
+
+    # Historical data is queried separately and only every six hours.
+    historical_coordinator = ThermiaHistoricalCoordinator(hass, thermia)
+    try:
+        await historical_coordinator.async_refresh()
+    except Exception:
+        _LOGGER.warning("Initial Thermia historical data refresh failed", exc_info=True)
+    coordinator.historical_coordinator = historical_coordinator
 
     hass.data[DOMAIN][config_entry.entry_id] = coordinator
 
