@@ -68,7 +68,6 @@ PUBLIC_API_DIAGNOSTIC_PROPERTIES = (
 )
 
 
-
 class ThermiaServicesSetup:
     """Set up Thermia services."""
 
