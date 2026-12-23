@@ -11,6 +11,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .coordinator import ThermiaDataUpdateCoordinator
 from .sensors.active_alarms_sensor import ThermiaActiveAlarmsSensor
 from .sensors.generic_sensor import ThermiaGenericSensor
+from .historical_sensor import ThermiaHistoricalSensor
+from .historical_coordinator import HISTORICAL_REGISTERS
 
 from .const import (
     DOMAIN,
@@ -424,6 +426,16 @@ async def async_setup_entry(
                     enabled_default=False,
                 )
             )
+
+    historical_coordinator = getattr(coordinator, "historical_coordinator", None)
+    if historical_coordinator is not None:
+        for idx, heat_pump in enumerate(coordinator.data.heat_pumps):
+            for register_name in HISTORICAL_REGISTERS:
+                hass_thermia_sensors.append(
+                    ThermiaHistoricalSensor(
+                        historical_coordinator, heat_pump, idx, register_name
+                    )
+                )
 
     hass_thermia_active_alarms_sensors = [
         ThermiaActiveAlarmsSensor(coordinator, idx)
