@@ -25,6 +25,9 @@ HEATING_CURVE_REGISTERS = {
     "REG_HEATING_HEAT_CURVE": "Heating Curve",
     "REG_HEATING_HEAT_CURVE_MIN": "Heating Curve Minimum",
     "REG_HEATING_HEAT_CURVE_MAX": "Heating Curve Maximum",
+    "REG_HEATING_CURVE_PLUS5": "Heating Curve Correction +5 °C",
+    "REG_HEATING_CURVE_0": "Heating Curve Correction 0 °C",
+    "REG_HEATING_CURVE_MINUS5": "Heating Curve Correction -5 °C",
     "REG_HEATING_HEAT_STOP": "Heating Stop",
 }
 
