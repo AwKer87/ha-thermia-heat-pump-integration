@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.service import async_extract_entity_ids
+from homeassistant.util import dt as dt_util
 
 from .const import DEBUG_ACTION_NAME, DEFAULT_DEBUG_FILENAME, DOMAIN
 from .coordinator import ThermiaDataUpdateCoordinator
@@ -130,6 +132,60 @@ class ThermiaServicesSetup:
                     f"- {register}" for register in historical_registers
                 )
                 debug_data += "\n"
+
+                # Fetch one day of history for every register advertised by
+                # this heat pump. Keep only summary statistics in the report.
+                def fetch_historical_summaries():
+                    end_time = dt_util.now().replace(tzinfo=None)
+                    start_time = end_time - timedelta(days=1)
+                    summaries = []
+                    for register_name in historical_registers:
+                        try:
+                            values = heat_pump.get_historical_data_for_register(
+                                register_name, start_time, end_time
+                            ) or []
+                            numeric_values = [
+                                item["value"]
+                                for item in values
+                                if isinstance(item, dict)
+                                and isinstance(item.get("value"), (int, float))
+                            ]
+                            if not numeric_values:
+                                summaries.append(
+                                    f"- {register_name}: no data returned"
+                                )
+                                continue
+                            first = values[0]
+                            last = values[-1]
+                            summaries.append(
+                                f"- {register_name}: points={len(numeric_values)}, "
+                                f"min={min(numeric_values)}, max={max(numeric_values)}, "
+                                f"first={first.get('time')} / {first.get('value')}, "
+                                f"last={last.get('time')} / {last.get('value')}"
+                            )
+                        except Exception as err:
+                            summaries.append(
+                                f"- {register_name}: "
+                                f"<read error: {type(err).__name__}: {err}>"
+                            )
+                    return start_time, end_time, summaries
+
+                try:
+                    start_time, end_time, summaries = (
+                        await self.hass.async_add_executor_job(
+                            fetch_historical_summaries
+                        )
+                    )
+                    debug_data += (
+                        f"\nHistorical data sample "
+                        f"({start_time} to {end_time}; one day):\n"
+                    )
+                    debug_data += "\n".join(summaries) + "\n"
+                except Exception as err:
+                    debug_data += (
+                        "\nHistorical data sample: "
+                        f"<read error: {type(err).__name__}: {err}>\n"
+                    )
             except Exception as err:
                 debug_data += (
                     "\nHistorical data registers: "
